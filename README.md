@@ -1,12 +1,12 @@
 # Orbit for ChatGPT
 
-Four interactive skies for ChatGPT in Chrome. Watch a planet drift, follow birds over a sunset, turn on city rain or sweep snow off the prompt box with your cursor.
+Four interactive skies for ChatGPT in Chromium browsers and Firefox. Watch a planet drift, follow birds over a sunset, turn on city rain or sweep snow off the prompt box with your cursor.
 
 ![Rendered previews of Orbit, Sunset, Rain and Snow](docs/scenes.png)
 
 *Sample renderings on a dark background. ChatGPT provides the actual page layout and greeting.*
 
-## Install from source
+## Install from source (Chrome, Edge or Opera)
 
 1. Download the [source ZIP](https://github.com/dayan-ai/orbit-for-chatgpt/archive/refs/heads/main.zip) and extract it to a folder you plan to keep.
 2. Open `chrome://extensions`, enable **Developer mode** and select **Load unpacked**.
@@ -25,7 +25,11 @@ If you use a previous copy of Orbit or Frost, disable it first to avoid overlapp
 | Mouse interaction | Adds parallax, nudges particles and lets you brush snow away. |
 | Quiet reading | Dims effects around the conversation when Orbit detects messages. |
 
+Rain and Sunset keep the reading column clear even when quiet reading is off. On narrow windows with no side margins these scenes may disappear.
+
 ## Privacy and compatibility
+
+[Read the privacy policy](PRIVACY.md)
 
 Orbit runs on `https://chatgpt.com/*`. It uses the storage permission for local preferences. The content script checks layout, composer geometry and the presence of messages. It uses pointer coordinates for animation. It does not read chat text, record prompts or send data to a server.
 
@@ -40,7 +44,7 @@ node --test
 python3 scripts/package.py
 ```
 
-The output is in `dist/`. Extract the built ZIP and select the extracted folder in Chrome.
+The output in `dist/` includes a Chromium ZIP and an unsigned Firefox 142+ ZIP. Extract the Chromium ZIP for Load unpacked. For temporary Firefox testing, load the Firefox ZIP via `about:debugging` → This Firefox → Load Temporary Add-on.
 
 | File | Responsibility |
 | --- | --- |

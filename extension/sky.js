@@ -1,3 +1,21 @@
+// Use the main pane rather than the window center when a sidebar is open.
+function protectedColumn(width, pane, composer, message) {
+  const chromeLeft = Math.max(0, pane?.left ?? 0);
+  const chromeRight = Math.min(width, pane?.right ?? width);
+  const center = composer
+    ? composer.left + composer.width / 2
+    : (chromeLeft + chromeRight) / 2;
+  const half = Math.max(384, (composer?.width ?? 0) / 2);
+  const left = Math.max(
+    0,
+    Math.min(center - half, message?.left ?? width) - 24,
+  );
+  const right = Math.min(
+    width,
+    Math.max(center + half, message?.right ?? 0) + 24,
+  );
+  return { left, right, chromeLeft, chromeRight };
+}
 const base = {
   sky: "Orbit",
   level: 72,
@@ -134,7 +152,7 @@ function world(canvas) {
     dot(1.9 * r * cos(t * 0.26), 0.428 * r * sin(t * 0.26), 2.1, "white");
     c.restore();
   }
-  function paint(w, h, o, dt, b, reading) {
+  function paint(w, h, o, dt, b, reading, layout) {
     time += dt;
     let t = time;
     c.clearRect(0, 0, w, h);
@@ -186,6 +204,11 @@ function world(canvas) {
       }
       planet(x, y, r, t);
     } else if (o.sky === "Sunset") {
+      if (layout) {
+        const margin = max(0, layout.chromeRight - layout.right);
+        x = layout.right + margin / 2 + mx * min(18, margin * 0.08);
+        r = max(1, min(r, margin * 0.24));
+      }
       aura(x, y, w * 0.48, "#e95f4666");
       aura(x, y, r * 3, "#ff9341bf");
       dot(
@@ -207,12 +230,12 @@ function world(canvas) {
           c.lineTo(
             u,
             h *
-              (0.72 +
-                j * 0.079 +
-                0.057 * sin(a) +
-                0.026 * sin(3.6 * a) +
-                0.01 * sin(13 * a) +
-                0.004 * sin(39 * a)),
+              (0.838 +
+                j * 0.042 +
+                0.034 * sin(a) +
+                0.012 * sin(3.6 * a) +
+                0.003 * sin(13 * a) +
+                0.001 * sin(39 * a)),
           );
         }
         c.lineTo(w, h);
@@ -231,7 +254,7 @@ function world(canvas) {
       for (let j = 0; j < 55; j++) {
         const [a, d, z] = points[j],
           u = a * w,
-          v = h * (0.69 + d * 0.3);
+          v = h * (0.843 + d * 0.15);
         c.fillStyle = "#111329bf";
         c.fillRect(u, v, 18 + 28 * z, h - v);
         for (let k = 0; k < 14; k++)
@@ -319,7 +342,30 @@ function world(canvas) {
     }
     c.globalAlpha = 1;
     // Fade the reading column with soft edges.
-    if (quiet) {
+    if (layout && (rain || o.sky === "Sunset")) {
+      // Keep the entire reading column clear, even with quiet mode off.
+      // The outer ramps fade the scene before it reaches the protected area.
+      const { left, right, chromeLeft, chromeRight } = layout;
+      c.save();
+      c.globalCompositeOperation = "destination-out";
+      for (const [edge, direction] of [
+        [left, -1],
+        [right, 1],
+        [chromeLeft, 1],
+        [chromeRight, -1],
+      ]) {
+        const distance = direction * min(90, w * 0.07);
+        const fade = c.createLinearGradient(edge, 0, edge + distance, 0);
+        fade.addColorStop(0, "#000");
+        fade.addColorStop(1, "transparent");
+        c.fillStyle = fade;
+        c.fillRect(min(edge, edge + distance), 0, Math.abs(distance), h);
+      }
+      c.restore();
+      c.clearRect(left, 0, right - left, h);
+      c.clearRect(0, 0, chromeLeft, h);
+      c.clearRect(chromeRight, 0, w - chromeRight, h);
+    } else if (quiet) {
       const center = b ? b.left + b.width / 2 : w / 2,
         half = min(w * 0.38, max(370, (b?.width || 0) / 2));
       c.save();

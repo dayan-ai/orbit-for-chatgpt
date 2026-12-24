@@ -1,5 +1,6 @@
 (async () => {
-  const o = await chrome.storage.local.get(base);
+  const storage = (globalThis.browser ?? chrome).storage;
+  const o = await storage.local.get(base);
   const nav = document.querySelector("nav");
   function select(s) {
     for (let b of nav.children)
@@ -8,10 +9,13 @@
   for (let sky of ["Orbit", "Sunset", "Rain", "Snow"]) {
     const b = document.createElement("button");
     b.dataset.sky = sky;
-    b.innerHTML =
-      '<canvas width="290" height="145"></canvas><span>' + sky + "</span>";
+    const tile = document.createElement("canvas");
+    tile.width = 290;
+    tile.height = 145;
+    const label = document.createElement("span");
+    label.textContent = sky;
+    b.append(tile, label);
     nav.append(b);
-    const tile = b.querySelector("canvas");
     tile.getContext("2d").scale(0.45, 0.45);
     world(tile).paint(
       645,
@@ -24,7 +28,7 @@
     b.onclick = () => {
       select(sky);
       document.getElementById("power").checked = true;
-      chrome.storage.local.set({ sky, power: true });
+      storage.local.set({ sky, power: true });
     };
   }
   select(o.sky);
@@ -37,7 +41,7 @@
     e.oninput = () => {
       const v = key === "level" ? +e.value : e.checked;
       if (key === "level") meter.value = v + "%";
-      chrome.storage.local.set({ [key]: v });
+      storage.local.set({ [key]: v });
     };
   }
 })();

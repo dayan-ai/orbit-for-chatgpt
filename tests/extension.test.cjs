@@ -70,3 +70,50 @@ for (const sky of ["Orbit", "Rain", "Snow", "Sunset"])
       }
     assert.ok(calls > 100);
   });
+const protectedColumn = vm.runInNewContext(
+  src("sky.js") + "\n;protectedColumn",
+  { matchMedia: () => ({ matches: false }) },
+);
+for (const sky of ["Rain", "Sunset"]) {
+  test(sky + " clears the full chat column with quiet mode off", () => {
+    const clears = [];
+    const ctx = new Proxy(
+      {
+        clearRect(...args) {
+          clears.push(args);
+        },
+      },
+      { get: (obj, key) => obj[key] ?? (() => ({ addColorStop() {} })) },
+    );
+    const composer = {
+      left: 513,
+      right: 1473,
+      width: 960,
+      top: 350,
+      bottom: 420,
+      height: 70,
+    };
+    const layout = protectedColumn(1920, { left: 66, right: 1920 }, composer, {
+      left: 500,
+      right: 1430,
+    });
+    world({ getContext: () => ctx }).paint(
+      1920,
+      440,
+      { ...base, sky, quiet: false },
+      0.03,
+      composer,
+      true,
+      layout,
+    );
+    assert.deepEqual(clears[1], [476, 0, 1021, 440]);
+    assert.deepEqual(clears[2], [0, 0, 66, 440]);
+  });
+}
+test("no composer uses the available pane and narrow views protect text", () => {
+  const shifted = protectedColumn(1600, { left: 300, right: 1600 }, null, null);
+  assert.equal((shifted.left + shifted.right) / 2, 950);
+  const narrow = protectedColumn(390, null, null, null);
+  assert.equal(narrow.left, 0);
+  assert.equal(narrow.right, 390);
+});

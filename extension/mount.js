@@ -1,5 +1,6 @@
 (async () => {
-  const o = await chrome.storage.local.get(base);
+  const storage = (globalThis.browser ?? chrome).storage;
+  const o = await storage.local.get(base);
   const canvas = document.createElement("canvas");
   canvas.style.cssText =
     "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:35!important;";
@@ -9,11 +10,17 @@
   let frame,
     last = 0,
     check = -1000,
+    pane,
+    message,
     target,
     reading;
   function find() {
     reading = !!document.querySelector(
       "main article,[data-message-author-role]",
+    );
+    pane = document.querySelector("main");
+    message = document.querySelector(
+      'main [data-message-author-role="assistant"]',
     );
     target = null;
     for (const input of document.querySelectorAll(
@@ -46,13 +53,22 @@
       check = now;
     }
     const b = target?.getBoundingClientRect();
+    const box = b?.width ? b : null;
+    const bounds = message?.getBoundingClientRect();
+    const layout = protectedColumn(
+      innerWidth,
+      pane?.getBoundingClientRect(),
+      box,
+      bounds?.width ? bounds : null,
+    );
     engine.paint(
       innerWidth,
       innerHeight,
       o,
       o.moving ? Math.min(0.05, (now - last) / 1000) : 0,
-      b?.width ? b : null,
+      box,
       reading,
+      layout,
     );
     last = now;
   }
@@ -85,7 +101,7 @@
   setInterval(() => {
     if (o.power && !o.moving && !document.hidden) draw(performance.now());
   }, 600);
-  chrome.storage.onChanged.addListener((changes, area) => {
+  storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     for (const key in changes)
       if (key in base) o[key] = changes[key].newValue ?? base[key];
